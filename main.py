@@ -110,7 +110,10 @@ def paginated_students(
 
 @app.get("/paginated")
 def filtered_students(
-    sort_by:str, order_by:str, page:int, limit:int
+    sort_by:str,
+    order_by:str,
+    page:int = Query(1, ge=1, max_length=100, description="give page number"),
+    limit:int = Query(10, ge=10)
 ):
     data = get_data()
     [start_index, end_index] = get_start_and_end_index(page, limit)
