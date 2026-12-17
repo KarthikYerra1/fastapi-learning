@@ -72,29 +72,53 @@ ORDER_FIELDS = ['asc', 'desc']
 
 @app.get("/sort")
 def sort_students(
-    sort_by: str, 
-    order: str
+    sort_by: str = Query(None, description="Enter the sort by column", examples=["marks, age"]), 
+    order: str = Query("asc", description="Enter the order column", examples=["asc", "desc"])
     ):
     # IF GIVEN SORT BY INPUT DOESNT BELONGS TO ANY OF SORT FIELDS, WE WILL RAISE AN ERROR
-    if sort_by not in SORT_FIELDS:
+    if sort_by.lower() not in SORT_FIELDS:
         raise HTTPException(404, f"Invalid sort_by '{sort_by}'. Choose from sort fields '${SORT_FIELDS}'")
 
      # IF GIVEN ORDER BY INPUT DOESNT BELONGS TO ANY OF ORDER FIELDS, WE WILL RAISE AN ERROR
-    if order not in ORDER_FIELDS:
+    if order.lower() not in ORDER_FIELDS:
             raise HTTPException(404, f"Invalid sort_by '{order}'. Choose from order fields '{ORDER_FIELDS}'")
 
     data = get_data()
 
     # Sort the list according to the choosen field
-    reverse = (order == "desc") # order == "desc" --> reverse = True otherwise False
+    reverse = (order.lower() == "desc") # order == "desc" --> reverse = True otherwise False
 
     sorted_student = sorted(data, key = lambda s: s[sort_by], reverse=reverse)
 
     return sorted_student
 
+def get_start_and_end_index(page, limit):
+        start_index = (page - 1) * limit
+    
+        end_index = start_index + limit
 
+        return [start_index, end_index]
 
+@app.get("/page")
+def paginated_students(
+    page: int = Query(None, description="Enter the page number", examples=[2,3]), 
+    limit: int = Query(None, description="Enter the limit number", examples = [5, 10, 20])
+    ):
+    data = get_data()
+    [start_index, end_index] = get_start_and_end_index(page, limit)
+    return data[start_index:end_index]
 
+@app.get("/paginated")
+def filtered_students(
+    sort_by:str, order_by:str, page:int, limit:int
+):
+    data = get_data()
+    [start_index, end_index] = get_start_and_end_index(page, limit)
+    paginated_data = data[start_index:end_index]
+
+    reverse = (order_by == "desc")
+
+    return sorted(paginated_data, key = lambda s: s[sort_by], reverse = reverse)
 
 
 
