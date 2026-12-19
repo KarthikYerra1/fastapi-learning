@@ -174,5 +174,21 @@
         "city": "Bangalore",
         "grade": "A+",
         "year": 2026
+    },
+    {
+        "id": 15,
+        "name": "Ravi",
+        "studentId": "STDU015",
+        "email": "ravi@ex.com",
+        "gender": "Male",
+        "course": "B.Tech",
+        "age": 30,
+        "department": "Electrical",
+        "year": 2026,
+        "marks": 89,
+        "attendance": 90,
+        "status": "Active",
+        "city": "Chennai",
+        "grade": "A"
     }
 ]
