@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Student Manager</title>
+<style>
+  /* ---------- Colours and base ---------- */
+  :root {
+    --bg: #f4f6fb;
+    --card: #ffffff;
+    --text: #1f2937;
+    --muted: #6b7280;
+    --line: #e5e7eb;
+    --primary: #4f46e5;
+    --primary-dark: #4338ca;
+    --danger: #dc2626;
+    --success: #16a34a;
+    --warn: #d97706;
+    --radius: 10px;
+    --shadow: 0 1px 3px rgba(0,0,0,.08), 0 4px 12px rgba(0,0,0,.04);
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+  }
+  .container { max-width: 1200px; margin: 0 auto; padding: 24px 20px 60px; }
+
+  /* ---------- Header ---------- */
+  header {
+    display: flex; justify-content: space-between; align-items: center;
+    flex-wrap: wrap; gap: 12px; margin-bottom: 20px;
+  }
+  header h1 { margin: 0; font-size: 24px; }
+  header .sub { color: var(--muted); margin-top: 4px; }
+  .health {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: var(--card); padding: 8px 14px; border-radius: 999px;
+    box-shadow: var(--shadow); font-weight: 500;
+  }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); }
+  .dot.ok { background: var(--success); }
+  .dot.down { background: var(--danger); }
+
+  /* ---------- Stat cards ---------- */
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-bottom: 20px; }
+  .stat { background: var(--card); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); }
+  .stat .label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+  .stat .value { font-size: 24px; font-weight: 600; margin-top: 6px; }
+  .stat .note { color: var(--muted); font-size: 12px; margin-top: 2px; }
+
+  /* ---------- Panel, tabs, controls ---------- */
+  .panel { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 18px; }
+  .tabs { display: flex; gap: 6px; border-bottom: 1px solid var(--line); margin-bottom: 16px; flex-wrap: wrap; }
+  .tab {
+    background: none; border: none; padding: 10px 14px; cursor: pointer;
+    font: inherit; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px;
+  }
+  .tab.active { color: var(--primary); border-bottom-color: var(--primary); font-weight: 600; }
+  .toolbar { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 14px; }
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field label { font-size: 12px; color: var(--muted); font-weight: 500; }
+  input, select {
+    font: inherit; padding: 8px 10px; border: 1px solid var(--line);
+    border-radius: 8px; background: #fff; color: var(--text); min-width: 120px;
+  }
+  input:focus, select:focus { outline: 2px solid #c7d2fe; border-color: var(--primary); }
+  input:disabled { background: #f3f4f6; color: var(--muted); }
+  .spacer { flex: 1; }
+
+  .btn {
+    font: inherit; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--line);
+    background: #fff; cursor: pointer; font-weight: 500;
+  }
+  .btn:hover { background: #f9fafb; }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+  .btn.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .btn.primary:hover { background: var(--primary-dark); }
+  .btn.danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+  .btn.small { padding: 4px 10px; font-size: 13px; }
+  .btn.link-danger { color: var(--danger); }
+
+  /* ---------- Request bar (shows the last API call) ---------- */
+  .request {
+    font-family: Consolas, "Courier New", monospace; font-size: 12px;
+    background: #111827; color: #e5e7eb; padding: 8px 12px; border-radius: 8px;
+    margin-bottom: 14px; overflow-x: auto; white-space: nowrap;
+  }
+  .request .method { color: #a5b4fc; font-weight: 700; margin-right: 6px; }
+  .request .code { float: right; margin-left: 12px; }
+  .request .code.ok { color: #86efac; }
+  .request .code.err { color: #fca5a5; }
+
+  /* ---------- Table ---------- */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  th { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; font-weight: 600; }
+  tbody tr:hover { background: #f9fafb; }
+  .name { font-weight: 600; }
+  .email { color: var(--muted); font-size: 12px; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+  .grade-Aplus { background: #dcfce7; color: #166534; }
+  .grade-A { background: #e0f2fe; color: #075985; }
+  .grade-B { background: #ede9fe; color: #5b21b6; }
+  .grade-C { background: #fef3c7; color: #92400e; }
+  .grade-D { background: #ffedd5; color: #9a3412; }
+  .grade-F { background: #fee2e2; color: #991b1b; }
+  .status-Active { background: #dcfce7; color: #166534; }
+  .status-Inactive { background: #f3f4f6; color: #4b5563; }
+  .bar { width: 70px; height: 6px; background: var(--line); border-radius: 3px; display: inline-block; vertical-align: middle; margin-right: 6px; }
+  .bar span { display: block; height: 100%; border-radius: 3px; background: var(--primary); }
+  .actions { display: flex; gap: 6px; }
+  .empty { text-align: center; padding: 40px; color: var(--muted); }
+
+  .pager { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; color: var(--muted); }
+  .pager .btns { display: flex; gap: 8px; }
+
+  /* ---------- Dialogs (add / edit / delete) ---------- */
+  dialog {
+    border: none; border-radius: 12px; padding: 0; width: min(640px, 94vw);
+    box-shadow: 0 20px 50px rgba(0,0,0,.25);
+  }
+  dialog::backdrop { background: rgba(17,24,39,.45); }
+  .dlg-head { padding: 16px 20px; border-bottom: 1px solid var(--line); font-size: 18px; font-weight: 600; }
+  .dlg-body { padding: 20px; }
+  .dlg-foot { padding: 14px 20px; border-top: 1px solid var(--line); display: flex; justify-content: flex-end; gap: 8px; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .form-grid input, .form-grid select { width: 100%; min-width: 0; }
+  .form-errors {
+    background: #fef2f2; border: 1px solid #fecaca; color: #991b1b;
+    border-radius: 8px; padding: 10px 12px; margin-bottom: 14px; display: none;
+  }
+  .form-errors ul { margin: 0; padding-left: 18px; }
+  .hint { color: var(--muted); font-size: 12px; margin-top: 12px; }
+
+  /* ---------- Toast messages ---------- */
+  #toasts { position: fixed; right: 20px; bottom: 20px; display: flex; flex-direction: column; gap: 8px; z-index: 100; }
+  .toast {
+    background: #111827; color: #fff; padding: 10px 16px; border-radius: 8px;
+    box-shadow: var(--shadow); max-width: 360px; animation: slide .2s ease-out;
+  }
+  .toast.ok { border-left: 4px solid var(--success); }
+  .toast.err { border-left: 4px solid var(--danger); }
+  @keyframes slide { from { transform: translateY(10px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+  footer { text-align: center; color: var(--muted); margin-top: 24px; font-size: 12px; }
+
+  @media (max-width: 600px) { .form-grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Header: title, greeting from GET /hello, server status from GET /health -->
+  <header>
+    <div>
+      <h1>Student Manager</h1>
+      <div class="sub" id="greeting">Connecting to the API...</div>
+    </div>
+    <div class="health"><span class="dot" id="healthDot"></span><span id="healthText">Checking...</span></div>
+  </header>
+
+  <!-- Summary cards, built from GET /students -->
+  <section class="stats">
+    <div class="stat"><div class="label">Total students</div><div class="value" id="statTotal">-</div></div>
+    <div class="stat"><div class="label">Average marks</div><div class="value" id="statAvg">-</div></div>
+    <div class="stat"><div class="label">Top scorer</div><div class="value" id="statTop">-</div><div class="note" id="statTopNote"></div></div>
+    <div class="stat"><div class="label">Average attendance</div><div class="value" id="statAtt">-</div></div>
+  </section>
+
+  <section class="panel">
+    <!-- Tabs: each one uses different GET endpoints -->
+    <div class="tabs">
+      <button class="tab active" data-mode="browse">Browse (sort &amp; pages)</button>
+      <button class="tab" data-mode="filter">Filter by course</button>
+      <button class="tab" data-mode="find">Find by ID</button>
+    </div>
+
+    <!-- Browse controls -->
+    <div class="toolbar" id="browseControls">
+      <div class="field">
+        <label for="endpoint">Endpoint</label>
+        <select id="endpoint">
+          <option value="/paginated">/paginated (sort + pages)</option>
+          <option value="/sort">/sort (sort only)</option>
+          <option value="/page">/page (pages only)</option>
+          <option value="/students">/students (everything)</option>
+        </select>
+      </div>
+      <div class="field" data-for="sort">
+        <label for="sortBy">Sort by</label>
+        <select id="sortBy">
+          <option value="name">Name</option>
+          <option value="marks">Marks</option>
+          <option value="age">Age</option>
+        </select>
+      </div>
+      <div class="field" data-for="sort">
+        <label for="order">Order</label>
+        <select id="order">
+          <option value="asc">Ascending</option>
+          <option value="desc">Descending</option>
+        </select>
+      </div>
+      <div class="field" data-for="page">
+        <label for="limit">Per page</label>
+        <select id="limit">
+          <option>5</option>
+          <option selected>10</option>
+          <option>20</option>
+          <option>50</option>
+        </select>
+      </div>
+      <div class="spacer"></div>
+      <button class="btn primary" id="addBtn">+ Add student</button>
+    </div>
+
+    <!-- Filter controls -->
+    <div class="toolbar" id="filterControls" hidden>
+      <div class="field">
+        <label for="course">Course</label>
+        <select id="course"><option value="">All courses</option></select>
+      </div>
+      <div class="spacer"></div>
+      <button class="btn primary" data-add>+ Add student</button>
+    </div>
+
+    <!-- Find controls -->
+    <form class="toolbar" id="findControls" hidden>
+      <div class="field">
+        <label for="findId">Student ID</label>
+        <input type="number" id="findId" min="1" placeholder="e.g. 3" required>
+      </div>
+      <button class="btn" type="submit">Find</button>
+      <div class="spacer"></div>
+      <button class="btn primary" type="button" data-add>+ Add student</button>
+    </form>
+
+    <!-- The last API call, so you can see which endpoint the page used -->
+    <div class="request" id="requestBar"><span class="method">GET</span><span>-</span></div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th><th>Student</th><th>Student ID</th><th>Course</th><th>Year</th>
+            <th>Age</th><th>Marks</th><th>Grade</th><th>Attendance</th><th>Status</th><th>City</th><th></th>
+          </tr>
+        </thead>
+        <tbody id="rows"><tr><td colspan="12" class="empty">Loading...</td></tr></tbody>
+      </table>
+    </div>
+
+    <div class="pager" id="pager">
+      <span id="pageInfo"></span>
+      <div class="btns">
+        <button class="btn small" id="prevBtn">&larr; Previous</button>
+        <button class="btn small" id="nextBtn">Next &rarr;</button>
+      </div>
+    </div>
+  </section>
+
+  <footer id="rootMessage"></footer>
+</div>
+
+<!-- Add / edit dialog: POST /create or PUT /update/{id} -->
+<dialog id="studentDialog">
+  <form id="studentForm" novalidate>
+    <div class="dlg-head" id="dialogTitle">Add student</div>
+    <div class="dlg-body">
+      <div class="form-errors" id="formErrors"></div>
+      <div class="form-grid">
+        <div class="field"><label for="f_id">ID</label><input id="f_id" name="id" type="number" min="1" max="10000"></div>
+        <div class="field"><label for="f_studentId">Student ID (5-10 chars)</label><input id="f_studentId" name="studentId" placeholder="STU012"></div>
+        <div class="field"><label for="f_name">Name (letters and spaces)</label><input id="f_name" name="name" placeholder="Ravi Teja"></div>
+        <div class="field"><label for="f_email">Email</label><input id="f_email" name="email" type="email" placeholder="ravi@example.com"></div>
+        <div class="field"><label for="f_gender">Gender</label>
+          <select id="f_gender" name="gender"><option>Male</option><option>Female</option><option>Other</option></select></div>
+        <div class="field"><label for="f_age">Age (18-60)</label><input id="f_age" name="age" type="number" min="18" max="60"></div>
+        <div class="field"><label for="f_course">Course</label><input id="f_course" name="course" list="courseList" placeholder="B.Tech"></div>
+        <div class="field"><label for="f_department">Department</label><input id="f_department" name="department" list="deptList" placeholder="Computer Science"></div>
+        <div class="field"><label for="f_year">Year of study</label><input id="f_year" name="year" type="number" min="1"></div>
+        <div class="field"><label for="f_status">Status</label>
+          <select id="f_status" name="status"><option>Active</option><option>Inactive</option></select></div>
+        <div class="field"><label for="f_marks">Marks (0-100)</label><input id="f_marks" name="marks" type="number" min="0" max="100"></div>
+        <div class="field"><label for="f_attendance">Attendance % (0-100)</label><input id="f_attendance" name="attendance" type="number" min="0" max="100"></div>
+        <div class="field"><label for="f_city">City</label><input id="f_city" name="city" list="cityList" placeholder="Chennai"></div>
+      </div>
+      <div class="hint" id="formHint"></div>
+    </div>
+    <div class="dlg-foot">
+      <button class="btn" type="button" id="cancelBtn">Cancel</button>
+      <button class="btn primary" type="submit" id="saveBtn">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Delete confirmation: DELETE /delete/{id} -->
+<dialog id="deleteDialog">
+  <div class="dlg-head">Delete student</div>
+  <div class="dlg-body" id="deleteText"></div>
+  <div class="dlg-foot">
+    <button class="btn" id="deleteCancel">Cancel</button>
+    <button class="btn danger" id="deleteConfirm">Delete</button>
+  </div>
+</dialog>
+
+<!-- Suggestions for the free-text fields -->
+<datalist id="courseList"></datalist>
+<datalist id="deptList"></datalist>
+<datalist id="cityList"></datalist>
+
+<div id="toasts"></div>
+
+<script>
+// ---------------------------------------------------------------------------
+// Where the API lives.
+// Opened from the /ui route -> same server, so a relative URL works.
+// Opened any other way (file, Live Server) -> call the FastAPI server on port 8000.
+// ---------------------------------------------------------------------------
+const API = location.pathname.endsWith("/ui") ? "" : "http://127.0.0.1:8000";
+
+// Fields the form sends, and which of them are numbers.
+const FIELDS = ["id", "studentId", "name", "email", "gender", "age", "course",
+                "department", "year", "status", "marks", "attendance", "city"];
+const NUMBER_FIELDS = ["id", "age", "year", "marks", "attendance"];
+// PUT /update cannot change these (they are not in StudentUpdate).
+const LOCKED_ON_EDIT = ["id", "studentId"];
+
+// Everything the page needs to remember.
+const state = {
+  mode: "browse",       // browse | filter | find
+  endpoint: "/paginated",
+  sortBy: "name",
+  order: "asc",
+  page: 1,
+  limit: 10,
+  course: "",
+  total: 0,             // number of students, from GET /students
+  maxId: 0,             // biggest id, used to suggest the next one
+  editing: null,        // the student being edited, or null when adding
+  deleting: null,       // the student waiting for delete confirmation
+};
+
+const $ = (id) => document.getElementById(id);
+
+// ---------------------------------------------------------------------------
+// One helper for every API call.
+// Shows the call in the request bar, and turns FastAPI errors into readable text.
+// ---------------------------------------------------------------------------
+async function api(method, path, body) {
+  const options = { method, headers: {} };
+  if (body !== undefined) {
+    options.headers["Content-Type"] = "application/json";
+    options.body = JSON.stringify(body);
+  }
+
+  let response;
+  try {
+    response = await fetch(API + path, options);
+  } catch (e) {
+    showRequest(method, path, "no response", false);
+    throw new Error("Cannot reach the API. Is the server running on port 8000?");
+  }
+
+  // FastAPI sends JSON; a crash (500) may send plain text.
+  const isJson = (response.headers.get("content-type") || "").includes("application/json");
+  const data = isJson ? await response.json() : await response.text();
+
+  showRequest(method, path, response.status, response.ok);
+
+  if (!response.ok) {
+    const error = new Error(errorText(response.status, data));
+    error.status = response.status;
+    error.details = data && Array.isArray(data.detail) ? data.detail : null;
+    throw error;
+  }
+  return data;
+}
+
+// FastAPI error shapes:
+//   HTTPException -> {"detail": "Student Not Found"}
+//   422           -> {"detail": [{"loc": ["body", "age"], "msg": "..."}, ...]}
+function errorText(status, data) {
+  if (data && typeof data.detail === "string") return data.detail;
+  if (data && Array.isArray(data.detail)) {
+    return data.detail.map(d => `${d.loc.slice(1).join(".")}: ${d.msg}`).join("; ");
+  }
+  if (status === 500) return "Server error (500). Check the uvicorn terminal for details.";
+  return `Request failed (${status})`;
+}
+
+function showRequest(method, path, status, ok) {
+  $("requestBar").innerHTML =
+    `<span class="code ${ok ? "ok" : "err"}">${escapeHtml(String(status))}</span>` +
+    `<span class="method">${method}</span><span>${escapeHtml(path)}</span>`;
+}
+
+// Stops names like "<b>x</b>" from being read as HTML.
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, c =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+function toast(message, ok = true) {
+  const el = document.createElement("div");
+  el.className = `toast ${ok ? "ok" : "err"}`;
+  el.textContent = message;
+  $("toasts").appendChild(el);
+  setTimeout(() => el.remove(), 4000);
+}
+
+// ---------------------------------------------------------------------------
+// Header: GET /, GET /hello and GET /health
+// ---------------------------------------------------------------------------
+async function loadHeader() {
+  try {
+    const health = await api("GET", "/health");
+    $("healthDot").className = "dot ok";
+    $("healthText").textContent = `API ${health.status}`;
+  } catch {
+    $("healthDot").className = "dot down";
+    $("healthText").textContent = "API offline";
+  }
+  try {
+    const hello = await api("GET", "/hello");
+    $("greeting").textContent = hello.message;
+    const root = await api("GET", "/");
+    $("rootMessage").textContent = `GET / says: ${root.message}`;
+  } catch {
+    $("greeting").textContent = "Start the server: uvicorn main1:app --reload";
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Stat cards and form suggestions: GET /students
+// ---------------------------------------------------------------------------
+async function loadStats() {
+  const all = await api("GET", "/students");
+  state.total = all.length;
+  state.maxId = Math.max(0, ...all.map(s => s.id));
+
+  $("statTotal").textContent = all.length;
+  if (all.length) {
+    const avg = (key) => (all.reduce((sum, s) => sum + (s[key] ?? 0), 0) / all.length).toFixed(1);
+    const top = all.reduce((best, s) => (s.marks > best.marks ? s : best));
+    $("statAvg").textContent = avg("marks");
+    $("statAtt").textContent = avg("attendance") + "%";
+    $("statTop").textContent = top.marks;
+    $("statTopNote").textContent = top.name;
+  } else {
+    ["statAvg", "statAtt", "statTop"].forEach(id => $(id).textContent = "-");
+    $("statTopNote").textContent = "";
+  }
+
+  // Course dropdown for the Filter tab, keeping the current choice.
+  const courses = [...new Set(all.map(s => s.course))].sort();
+  $("course").innerHTML = `<option value="">All courses</option>` +
+    courses.map(c => `<option ${c === state.course ? "selected" : ""}>${escapeHtml(c)}</option>`).join("");
+
+  fillDatalist("courseList", courses);
+  fillDatalist("deptList", all.map(s => s.department));
+  fillDatalist("cityList", all.map(s => s.city));
+}
+
+function fillDatalist(id, values) {
+  $(id).innerHTML = [...new Set(values)].sort().map(v => `<option value="${escapeHtml(v)}">`).join("");
+}
+
+// ---------------------------------------------------------------------------
+// Table: picks the GET endpoint from the current tab and controls
+// ---------------------------------------------------------------------------
+function buildListPath() {
+  if (state.mode === "filter") {
+    return state.course ? `/filter?course=${encodeURIComponent(state.course)}` : "/filter";
+  }
+  const q = new URLSearchParams();
+  switch (state.endpoint) {
+    case "/paginated":
+      q.set("sort_by", state.sortBy); q.set("order_by", state.order);
+      q.set("page", state.page); q.set("limit", state.limit);
+      break;
+    case "/sort":
+      q.set("sort_by", state.sortBy); q.set("order", state.order);
+      break;
+    case "/page":
+      q.set("page", state.page); q.set("limit", state.limit);
+      break;
+  }
+  const qs = q.toString();
+  return state.endpoint + (qs ? `?${qs}` : "");
+}
+
+function usesPages() {
+  return state.mode === "browse" && (state.endpoint === "/paginated" || state.endpoint === "/page");
+}
+
+async function loadTable() {
+  if (state.mode === "find") return findStudent();
+  try {
+    const students = await api("GET", buildListPath());
+    renderRows(students);
+    updatePager(students.length);
+  } catch (e) {
+    renderRows([], e.message);
+    updatePager(0);
+  }
+}
+
+// GET /students/{id}
+async function findStudent() {
+  const id = $("findId").value.trim();
+  updatePager(0);
+  if (!id) { renderRows([], "Type a student ID and press Find."); return; }
+  try {
+    const student = await api("GET", `/students/${encodeURIComponent(id)}`);
+    renderRows([student]);
+  } catch (e) {
+    renderRows([], e.message);
+  }
+}
+
+function updatePager(rowCount) {
+  $("pager").hidden = !usesPages();
+  if (!usesPages()) return;
+  const pages = Math.max(1, Math.ceil(state.total / state.limit));
+  $("pageInfo").textContent = `Page ${state.page} of ${pages} · ${state.total} students`;
+  $("prevBtn").disabled = state.page <= 1;
+  // The API does not send a total, so a short page means it was the last one.
+  $("nextBtn").disabled = rowCount < state.limit || state.page >= pages;
+}
+
+function renderRows(students, emptyMessage = "No students found.") {
+  if (!students.length) {
+    $("rows").innerHTML = `<tr><td colspan="12" class="empty">${escapeHtml(emptyMessage)}</td></tr>`;
+    return;
+  }
+  $("rows").innerHTML = students.map(s => `
+    <tr>
+      <td>${escapeHtml(s.id)}</td>
+      <td><div class="name">${escapeHtml(s.name)}</div><div class="email">${escapeHtml(s.email)}</div></td>
+      <td>${escapeHtml(s.studentId)}</td>
+      <td>${escapeHtml(s.course)}<div class="email">${escapeHtml(s.department)}</div></td>
+      <td>${escapeHtml(s.year ?? "-")}</td>
+      <td>${escapeHtml(s.age)}</td>
+      <td>${escapeHtml(s.marks)}</td>
+      <td><span class="badge grade-${String(s.grade).replace("+", "plus")}">${escapeHtml(s.grade ?? "-")}</span></td>
+      <td><span class="bar"><span style="width:${Number(s.attendance) || 0}%"></span></span>${escapeHtml(s.attendance)}%</td>
+      <td><span class="badge status-${escapeHtml(s.status)}">${escapeHtml(s.status)}</span></td>
+      <td>${escapeHtml(s.city)}</td>
+      <td class="actions">
+        <button class="btn small" data-edit="${escapeHtml(s.id)}">Edit</button>
+        <button class="btn small link-danger" data-delete="${escapeHtml(s.id)}">Delete</button>
+      </td>
+    </tr>`).join("");
+
+  // Keep the row data so Edit / Delete can use it without another request.
+  $("rows").dataset.cache = JSON.stringify(students);
+}
+
+function studentFromRow(id) {
+  const list = JSON.parse($("rows").dataset.cache || "[]");
+  return list.find(s => String(s.id) === String(id));
+}
+
+// ---------------------------------------------------------------------------
+// Add and edit: POST /create and PUT /update/{id}
+// ---------------------------------------------------------------------------
+function openForm(student = null) {
+  state.editing = student;
+  const form = $("studentForm");
+  form.reset();
+  showFormErrors(null);
+
+  $("dialogTitle").textContent = student ? `Edit ${student.name}` : "Add student";
+  $("formHint").textContent = student
+    ? "Only the fields you change are sent (PUT /update). ID and Student ID cannot be changed."
+    : "All fields are required (POST /create). The grade is worked out from the marks.";
+
+  FIELDS.forEach(name => {
+    const input = form.elements[name];
+    input.disabled = Boolean(student) && LOCKED_ON_EDIT.includes(name);
+    if (student) input.value = student[name] ?? "";
+  });
+
+  // Suggest the next free id when adding.
+  if (!student) {
+    form.elements.id.value = state.maxId + 1;
+  }
+
+  $("studentDialog").showModal();
+}
+
+function readForm() {
+  const form = $("studentForm");
+  const values = {};
+  FIELDS.forEach(name => {
+    const raw = form.elements[name].value.trim();
+    if (raw === "") return;
+    values[name] = NUMBER_FIELDS.includes(name) ? Number(raw) : raw;
+  });
+  return values;
+}
+
+async function saveForm(event) {
+  event.preventDefault();
+  const values = readForm();
+  $("saveBtn").disabled = true;
+
+  try {
+    if (state.editing) {
+      // Send only what changed: StudentUpdate has every field optional.
+      const changes = {};
+      for (const [key, value] of Object.entries(values)) {
+        if (LOCKED_ON_EDIT.includes(key)) continue;
+        if (String(value) !== String(state.editing[key] ?? "")) changes[key] = value;
+      }
+      if (!Object.keys(changes).length) {
+        toast("Nothing changed.");
+        $("studentDialog").close();
+        return;
+      }
+      const result = await api("PUT", `/update/${state.editing.id}`, changes);
+      toast(result.message);
+    } else {
+      const result = await api("POST", "/create", values);
+      toast(result.message);
+    }
+    $("studentDialog").close();
+    await refresh();
+  } catch (e) {
+    showFormErrors(e);
+  } finally {
+    $("saveBtn").disabled = false;
+  }
+}
+
+// 422 errors list each bad field; others are one message.
+function showFormErrors(error) {
+  const box = $("formErrors");
+  if (!error) { box.style.display = "none"; box.innerHTML = ""; return; }
+  const items = error.details
+    ? error.details.map(d => `<li><b>${escapeHtml(d.loc.slice(1).join(".") || "body")}</b>: ${escapeHtml(d.msg)}</li>`)
+    : [`<li>${escapeHtml(error.message)}</li>`];
+  box.innerHTML = `<ul>${items.join("")}</ul>`;
+  box.style.display = "block";
+}
+
+// ---------------------------------------------------------------------------
+// Delete: DELETE /delete/{id}
+// ---------------------------------------------------------------------------
+function openDelete(student) {
+  state.deleting = student;
+  $("deleteText").innerHTML =
+    `Delete <b>${escapeHtml(student.name)}</b> (ID ${escapeHtml(student.id)})? This cannot be undone.`;
+  $("deleteDialog").showModal();
+}
+
+async function confirmDelete() {
+  const student = state.deleting;
+  $("deleteDialog").close();
+  try {
+    const result = await api("DELETE", `/delete/${student.id}`);
+    toast(result.message);
+    await refresh();
+  } catch (e) {
+    toast(e.message, false);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Wiring
+// ---------------------------------------------------------------------------
+async function refresh() {
+  try { await loadStats(); } catch (e) { toast(e.message, false); }
+  // After a delete the last page may be empty; step back one page.
+  const pages = Math.max(1, Math.ceil(state.total / state.limit));
+  if (state.page > pages) state.page = pages;
+  await loadTable();
+}
+
+function setMode(mode) {
+  state.mode = mode;
+  document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.dataset.mode === mode));
+  $("browseControls").hidden = mode !== "browse";
+  $("filterControls").hidden = mode !== "filter";
+  $("findControls").hidden = mode !== "find";
+  loadTable();
+}
+
+// Show only the controls the chosen endpoint accepts.
+function syncBrowseControls() {
+  const sorts = state.endpoint === "/paginated" || state.endpoint === "/sort";
+  const pages = state.endpoint === "/paginated" || state.endpoint === "/page";
+  document.querySelectorAll('[data-for="sort"]').forEach(el => el.hidden = !sorts);
+  document.querySelectorAll('[data-for="page"]').forEach(el => el.hidden = !pages);
+}
+
+document.querySelectorAll(".tab").forEach(t => t.addEventListener("click", () => setMode(t.dataset.mode)));
+
+$("endpoint").addEventListener("change", e => { state.endpoint = e.target.value; state.page = 1; syncBrowseControls(); loadTable(); });
+$("sortBy").addEventListener("change", e => { state.sortBy = e.target.value; state.page = 1; loadTable(); });
+$("order").addEventListener("change", e => { state.order = e.target.value; state.page = 1; loadTable(); });
+$("limit").addEventListener("change", e => { state.limit = Number(e.target.value); state.page = 1; loadTable(); });
+$("course").addEventListener("change", e => { state.course = e.target.value; loadTable(); });
+$("findControls").addEventListener("submit", e => { e.preventDefault(); findStudent(); });
+
+$("prevBtn").addEventListener("click", () => { state.page--; loadTable(); });
+$("nextBtn").addEventListener("click", () => { state.page++; loadTable(); });
+
+$("addBtn").addEventListener("click", () => openForm());
+document.querySelectorAll("[data-add]").forEach(b => b.addEventListener("click", () => openForm()));
+$("studentForm").addEventListener("submit", saveForm);
+$("cancelBtn").addEventListener("click", () => $("studentDialog").close());
+
+$("rows").addEventListener("click", e => {
+  const editId = e.target.dataset.edit;
+  const deleteId = e.target.dataset.delete;
+  if (editId) openForm(studentFromRow(editId));
+  if (deleteId) openDelete(studentFromRow(deleteId));
+});
+$("deleteCancel").addEventListener("click", () => $("deleteDialog").close());
+$("deleteConfirm").addEventListener("click", confirmDelete);
+
+// First load. A browser may restore dropdown values on reload, so read them first.
+state.endpoint = $("endpoint").value;
+state.sortBy = $("sortBy").value;
+state.order = $("order").value;
+state.limit = Number($("limit").value);
+// Header first, so the request bar ends on the table's call.
+syncBrowseControls();
+loadHeader().then(refresh);
+</script>
+</body>
+</html>

@@ -172,6 +172,7 @@
         "attendance": 99,
         "status": "Active",
         "city": "Bangalore",
-        "grade": "A+"
+        "grade": "A+",
+        "year": 2026
     }
 ]
